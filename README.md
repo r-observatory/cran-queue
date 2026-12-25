@@ -165,7 +165,7 @@ To see how fresh the data is, read `generated_at` in [manifest.json](https://git
 
 ## License
 
-The data comes from [CRAN](https://cran.r-project.org/incoming/) and, before 2026-03-09, from [cransays](https://github.com/r-hub/cransays) (MIT). Please respect CRAN's terms of use. This repository has no license file for its code.
+The data is scraped from [CRAN](https://cran.r-project.org/incoming/), which is maintained by the R Foundation. This repository provides the scraping infrastructure and historical snapshots. Please respect CRAN's terms of use.
 
 ## Feedback
 
