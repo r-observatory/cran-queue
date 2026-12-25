@@ -87,7 +87,7 @@ con.close()
 - An empty queue leaves no row in `queue_snapshots`, but it does leave one in `queue_scrapes`. Use `queue_scrapes` to tell a quiet hour from an hour nobody looked.
 - Hours are missing, and in some months most of them: November 2026 has 101 scrapes. Since 2026-12-11 the runs start on time. Several days around each New Year have no snapshots.
 - The clocks change. The times of readings (`snapshot_time`, and `first_seen` and `last_seen` in `queue_submissions`) are UTC since 2026-03-09 21:02 and Vienna time before, one hour ahead of UTC in winter and two in summer. `submitted_at` is Vienna time in readings since 2022-05-03 15:00 and UTC in earlier ones; it is NULL from 2020-09-14 to 2022-02-14.
-- Bring both to one clock before you subtract. As stored, a span from a reading before 2026-03-09 21:02 to one after it is one hour too short, or two if it began in summer. The time from `submitted_at` to a reading is one or two hours too short for readings since 2026-03-09 21:02, right for those between 2022-05-03 15:00 and then, and one or two hours too long for earlier ones.
+- Bring both to one clock before you subtract. As stored, a span from a reading before 2026-03-09 21:02 to one after it is one hour too short, or two if it began in summer. The time from `submitted_at` to a reading is one or two hours too short for readings since 2026-03-09 21:02, right for those between 2022-05-03 15:00 and then unless daylight saving began or ended in between, and one or two hours too long for earlier ones.
 
 ## Schema
 
