@@ -1,6 +1,8 @@
 # CRAN Queue Monitor
 
-Automated snapshots of the [CRAN incoming queue](https://cran.r-project.org/incoming/) taken every hour. Each snapshot records every package currently sitting in one of the incoming subfolders (inspect, pending, pretest, publish, recheck, waiting, etc.), capturing how long packages wait before appearing on CRAN.
+Snapshots of the [CRAN incoming queue](https://cran.r-project.org/incoming/), taken every hour. Each snapshot records every package then sitting in one of the incoming folders (inspect, newbies, pending, pretest, publish, recheck, waiting, a reviewer's initials, and so on), so it shows how long packages wait before they appear on CRAN.
+
+The snapshots since 2026-03-09 are this pipeline's own. Those from 2020-09-12 up to then come from the [cransays](https://github.com/r-hub/cransays) project of R-hub, which scraped the same pages.
 
 The data is stored in a SQLite database (`queue.db`) and published in GitHub releases, split by year and compressed with zstd:
 
@@ -77,7 +79,27 @@ print(con.execute("SELECT COUNT(*), MIN(snapshot_time) FROM queue_snapshots").fe
 con.close()
 ```
 
+## What to know before you use it
+
+- `queue-current.db` holds only this year's `queue_snapshots`; every other table is whole, back to 2020. Count or time anything over several years only after adding the history parts.
+- A folder with initials, such as `UL`, `KL` or `BA`, is a CRAN reviewer's. `queue_history_daily` and `queue_submissions` put these, and every other folder they do not know, under `human`. That includes `toomany`, a folder first seen on 2026-12-10.
+- `queue_stats.total_packages` counts rows in `queue_snapshots`, so a package that waits a day is counted about 24 times. It is not a number of packages.
+- An empty queue leaves no row in `queue_snapshots`, but it does leave one in `queue_scrapes`. Use `queue_scrapes` to tell a quiet hour from an hour nobody looked.
+- Hours are missing, and in some months most of them: November 2026 has 101 scrapes. Since 2026-12-11 the runs start on time. Several days around each New Year have no snapshots.
+- `submitted_at` is on CRAN's server clock (Europe/Vienna) and every other time is UTC. It is NULL from 2020-09-14 to 2022-02-14.
+
 ## Schema
+
+| Table | One row per | Key |
+|---|---|---|
+| `queue_snapshots` | package in a folder at one scrape | `id` |
+| `queue_scrapes` | scrape, with the packages it found | `snapshot_time` |
+| `queue_folder_reads` | folder read by a scrape | `snapshot_time`, `folder` |
+| `queue_submissions` | version submitted, with when it was first and last seen, and its last folder | `package`, `version` |
+| `queue_history_daily` | day and folder, with the packages in it at the last scrape of the day | `date`, `folder` |
+| `queue_stats` | month and folder | `month`, `folder` |
+| `queue_archive_episodes` | file seen in `incoming/archive/` | `package`, `version`, `mtime` |
+| `queue_archive_reads` | read of `incoming/archive/` | `read_at` |
 
 ### `queue_snapshots`
 
@@ -87,8 +109,8 @@ con.close()
 | `snapshot_time` | TEXT | UTC timestamp of the snapshot |
 | `package` | TEXT | Package name |
 | `version` | TEXT | Package version |
-| `folder` | TEXT | Incoming subfolder (e.g., inspect, pending, pretest) |
-| `submitted_at` | TEXT | Timestamp shown on the CRAN incoming page |
+| `folder` | TEXT | Incoming subfolder (e.g., inspect, pending, pretest), or a reviewer's initials |
+| `submitted_at` | TEXT | Timestamp shown on the CRAN incoming page, on CRAN's clock |
 
 ### `queue_stats`
 
@@ -96,7 +118,7 @@ con.close()
 |---|---|---|
 | `month` | TEXT | Year-month (e.g., 2026-03) |
 | `folder` | TEXT | Incoming subfolder |
-| `total_packages` | INTEGER | Total package entries observed that month in that folder |
+| `total_packages` | INTEGER | Snapshot rows that month in that folder, not distinct packages |
 
 ### `queue_archive_episodes`
 
@@ -137,7 +159,9 @@ One row per folder per scrape. Scrapes before this table was added have no rows.
 
 ## Update Schedule
 
-The database is updated every hour via GitHub Actions. Each run scrapes the current state of the CRAN incoming queue and appends a new snapshot. The first run of each UTC day also reads `incoming/archive/` into `queue_archive_episodes`. The most recent GitHub release always carries the current year and a manifest naming the `history-YYYY` releases that hold the rest; each run downloads all of them and works on the full history. A `last-updated.txt` file in the repo tracks the last successful run time.
+A run starts every hour and publishes a new release about two minutes later, tagged `vYYYYMMDD-HHMMSS`. The first run of each UTC day also reads `incoming/archive/` into `queue_archive_episodes`. Each run downloads the current year and all history parts and works on the full history.
+
+To see how fresh the data is, read `generated_at` in [manifest.json](https://github.com/r-observatory/cran-queue/releases/latest/download/manifest.json); `coverage` there gives the first and last time in each table.
 
 ## License
 
