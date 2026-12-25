@@ -100,6 +100,7 @@ con.close()
 | `queue_stats` | month and folder | `month`, `folder` |
 | `queue_archive_episodes` | file seen in `incoming/archive/` | `package`, `version`, `mtime` |
 | `queue_archive_reads` | read of `incoming/archive/` | `read_at` |
+| `data_dictionary` | table or column, with what it means | `table_name`, `column_name` |
 
 ### `queue_snapshots`
 
