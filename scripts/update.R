@@ -16,6 +16,7 @@ options(timeout = 60)
   if (length(f) == 1L && nzchar(f)) dirname(normalizePath(f)) else "scripts"
 }, error = function(e) "scripts")
 source(file.path(.script_dir, "helpers.R"))
+source(file.path(.script_dir, "dictionary.R"))
 
 # --- Configuration ---
 args <- commandArgs(trailingOnly = TRUE)
@@ -180,6 +181,17 @@ dbExecute(con, "
 ")
 cat("Updated queue_stats table\n")
 
+# --- What each table and column means, from dictionary.csv ---
+# A fault in that file leaves the last release's descriptions in place and never
+# fails the run.
+tryCatch({
+  dictionary <- read_dictionary(file.path(.script_dir, "..", "dictionary.csv"))
+  changed <- write_dictionary(con, dictionary)
+  cat("data_dictionary:", nrow(dictionary), "descriptions,", if (changed) "written" else "unchanged", "\n")
+}, error = function(e) {
+  cat("::warning::data_dictionary not written: ", conditionMessage(e), "\n", sep = "")
+})
+
 # --- Generate release notes ---
 total_packages <- if (length(all_entries) > 0) nrow(combined) else 0L
 
@@ -194,6 +206,11 @@ if (length(all_entries) > 0) {
 
 # Total accumulated snapshots
 total_snapshots <- dbGetQuery(con, "SELECT COUNT(DISTINCT snapshot_time) AS n FROM queue_snapshots")$n
+
+# Descriptions in the file, also when dictionary.csv could not be read this time
+n_described <- if (dbExistsTable(con, "data_dictionary")) {
+  dbGetQuery(con, "SELECT COUNT(*) AS n FROM data_dictionary")$n
+} else 0L
 
 # DB file size
 db_size_bytes <- file.info(db_path)$size
@@ -212,6 +229,7 @@ release_notes <- paste0(
   folder_reads_notes_line(scraped$reads),
   archive_notes_line(archive_read),
   "**Total accumulated snapshots:** ", total_snapshots, "\n\n",
+  "**Tables and columns described:** ", n_described, "\n\n",
   "**Database size:** ", db_size, "\n"
 )
 

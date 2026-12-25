@@ -38,6 +38,8 @@ jobs:
             any::DBI
             any::jsonlite
             any::testthat
+            any::withr
 
+      # SKIP_DICTIONARY_TEST is not set here, so a column without a description fails.
       - name: Run unit tests
         run: Rscript tests/testthat.R
