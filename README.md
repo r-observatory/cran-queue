@@ -82,11 +82,12 @@ con.close()
 ## What to know before you use it
 
 - `queue-current.db` holds only this year's `queue_snapshots`; every other table is whole, back to 2020. Count or time anything over several years only after adding the history parts.
-- A folder with initials, such as `UL`, `KL` or `BA`, is a CRAN reviewer's. `queue_history_daily` and `queue_submissions` put these, and every other folder they do not know, under `human`. That includes `toomany`, a folder first seen on 2026-12-10.
+- A folder with initials, such as `UL`, `KL` or `BA`, is a CRAN reviewer's. `queue_history_daily` and `queue_submissions` put these, and every other folder they do not know, under `human`. That includes `toomany`, which first appeared on 2026-12-09 and has held files since 2026-12-10; what it is for is not known here.
 - `queue_stats.total_packages` counts rows in `queue_snapshots`, so a package that waits a day is counted about 24 times. It is not a number of packages.
 - An empty queue leaves no row in `queue_snapshots`, but it does leave one in `queue_scrapes`. Use `queue_scrapes` to tell a quiet hour from an hour nobody looked.
 - Hours are missing, and in some months most of them: November 2026 has 101 scrapes. Since 2026-12-11 the runs start on time. Several days around each New Year have no snapshots.
-- `submitted_at` is on CRAN's server clock (Europe/Vienna) and every other time is UTC. It is NULL from 2020-09-14 to 2022-02-14.
+- The clocks change. The times of readings (`snapshot_time`, and `first_seen` and `last_seen` in `queue_submissions`) are UTC since 2026-03-09 21:02 and Vienna time before, one hour ahead of UTC in winter and two in summer. `submitted_at` is Vienna time in readings since 2022-05-03 15:00 and UTC in earlier ones; it is NULL from 2020-09-14 to 2022-02-14.
+- Bring both to one clock before you subtract. As stored, a span from a reading before 2026-03-09 21:02 to one after it is one hour too short, or two if it began in summer. The time from `submitted_at` to a reading is one or two hours too short for readings since 2026-03-09 21:02, right for those between 2022-05-03 15:00 and then, and one or two hours too long for earlier ones.
 
 ## Schema
 
@@ -107,11 +108,11 @@ con.close()
 | Column | Type | Description |
 |---|---|---|
 | `id` | INTEGER | Primary key (autoincrement) |
-| `snapshot_time` | TEXT | UTC timestamp of the snapshot |
+| `snapshot_time` | TEXT | Time of the reading: UTC since 2026-03-09 21:02, Vienna time before |
 | `package` | TEXT | Package name |
 | `version` | TEXT | Package version |
 | `folder` | TEXT | Incoming subfolder (e.g., inspect, pending, pretest), or a reviewer's initials |
-| `submitted_at` | TEXT | Timestamp shown on the CRAN incoming page, on CRAN's clock |
+| `submitted_at` | TEXT | Time the CRAN incoming page shows for the file, in some rows only the date: Vienna time in readings since 2022-05-03 15:00, UTC in earlier ones |
 
 ### `queue_stats`
 

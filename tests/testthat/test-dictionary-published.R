@@ -44,6 +44,9 @@ test_that("a dictionary that cannot be read is a warning, and the last one stays
   expect_equal(DBI::dbGetQuery(con, "SELECT description FROM data_dictionary")$description,
                "One row per scrape.")
   expect_equal(DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM queue_scrapes")$n, 2L)
+  # The notes count the descriptions that are still there.
+  expect_true("**Tables and columns described:** 1" %in%
+                readLines(file.path(dir, "release_notes.md")))
 })
 
 test_that("a missing description fails a pull request and not the hourly run", {
