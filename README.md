@@ -7,7 +7,7 @@ The snapshots since 2026-03-09 are this pipeline's own. Those from 2020-09-12 up
 The data is stored in a SQLite database (`queue.db`) and published in GitHub releases, split by year and compressed with zstd:
 
 - Every hourly release carries `queue-current.db.zst`, this year's `queue_snapshots` rows plus every other table whole, beside a `manifest.json` that gives the size and sha256 of each file and lists the history parts.
-- Each closed year of `queue_snapshots` is in its own release, `history-YYYY`, as `queue-YYYY.db.zst`. A year's part is written once, by the first run after the year ends, and never changes. Rows keep their ids from the full database.
+- Each closed year of `queue_snapshots` is in its own release, `history-YYYY`, as `queue-YYYY.db.zst`. A year's part is written once, by the first run after the year ends, and never changes. Rows keep their ids from the full database. One reading of 2026 was found after that year was closed: `queue-reading-2026-09-17-2106.csv` on the `history-2026` release has its 267 rows, which no database has.
 
 So one year of snapshots never needs more than one download, and nothing re-uploads history that cannot change. Releases from before the split (until 2026-10-31) carry the whole history as one `queue.db.zst`, and older ones a plain `queue.db`. For every table of every pipeline in one file, use `observatory.db` from [r-observatory/data](https://github.com/r-observatory/data).
 
